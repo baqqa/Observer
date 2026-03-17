@@ -1,0 +1,59 @@
+services:
+  app:
+    build: .
+    container_name: observer_app
+    ports:
+      - "4000:3000"
+    networks:
+        - observer_net
+    depends_on:
+      - db
+
+    environment:
+      DATABASE_URL: postgres://user:password@db:5432/observer_logs
+
+
+  db:
+    image: postgres:15-alpine
+    container_name: observer_db
+    restart: always
+    environment:
+        POSTGRES_USER: user
+        POSTGRES_PASSWORD: password
+        POSTGRES_DB: observer_logs
+    ports:
+      - "5432:5432"
+    networks:
+        - observer_net
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+
+
+  grafana:
+    image: grafana/grafana:latest
+    container_name: observer_dash
+    volumes:
+      - grafana_data:/var/lib/grafana
+    ports:
+      - "3000:3000"
+    networks:
+        - observer_net
+
+  prometheus:
+    image: prom/prometheus:latest
+    container_name: observer_monitor
+    volumes:
+      - ./prometheus.yml:/etc/prometheus/prometheus.yml
+    ports:
+      - "9090:9090"
+    networks:
+      - observer_net
+
+
+networks:
+    observer_net:
+      driver: bridge
+
+volumes:
+  postgres_data:
+  grafana_data:
